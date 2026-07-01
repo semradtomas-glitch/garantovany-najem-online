@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sprava bytu | Garantovany najem</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">GN</div>
+        <div>
+          <strong>GarantNajem</strong>
+          <span>sprava portfolia</span>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Hlavni navigace">
+        <button class="nav-item active" data-view="dashboard" title="Prehled">
+          <span class="icon">⌂</span><span>Prehled</span>
+        </button>
+        <button class="nav-item" data-view="units" title="Byty">
+          <span class="icon">▦</span><span>Byty</span>
+        </button>
+        <button class="nav-item" data-view="contracts" title="Smlouvy">
+          <span class="icon">≡</span><span>Smlouvy</span>
+        </button>
+        <button class="nav-item" data-view="payments" title="Platby">
+          <span class="icon">Kč</span><span>Platby</span>
+        </button>
+        <button class="nav-item" data-view="tasks" title="Ukoly">
+          <span class="icon">✓</span><span>Ukoly</span>
+        </button>
+        <button class="nav-item" data-view="pilot" title="Pilot">
+          <span class="icon">◎</span><span>Pilot</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <span>Aktivni marze</span>
+        <strong id="sidebarMargin">0 Kč</strong>
+      </div>
+    </aside>
+
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Garantovany najem</p>
+          <h1 id="pageTitle">Prehled portfolia</h1>
+        </div>
+        <div class="top-actions">
+          <span class="sync-status" id="syncStatus">Lokalni rezim</span>
+          <label class="search">
+            <span>⌕</span>
+            <input id="searchInput" type="search" placeholder="Hledat byt, vlastnika, najemnika..." />
+          </label>
+          <button class="ghost-btn" id="exportCsvBtn" type="button" title="Exportovat CSV">Export CSV</button>
+          <button class="primary-btn" id="openUnitModalBtn" type="button">Pridat byt</button>
+        </div>
+      </header>
+
+      <section class="view active" id="dashboardView">
+        <div class="kpi-grid">
+          <article class="kpi">
+            <span>Byty ve sprave</span>
+            <strong id="kpiUnits">0</strong>
+            <small id="kpiOccupied">0 obsazeno</small>
+          </article>
+          <article class="kpi">
+            <span>Najem vlastnikum</span>
+            <strong id="kpiOwnerRent">0 Kč</strong>
+            <small>mesicne zavazky</small>
+          </article>
+          <article class="kpi">
+            <span>Prijem od najemniku</span>
+            <strong id="kpiTenantRent">0 Kč</strong>
+            <small>najem vcetne zaloh</small>
+          </article>
+          <article class="kpi accent">
+            <span>Hruba marze</span>
+            <strong id="kpiMargin">0 Kč</strong>
+            <small id="kpiMarginRate">0 % z prijmu</small>
+          </article>
+        </div>
+
+        <div class="dashboard-grid">
+          <section class="panel wide">
+            <div class="panel-head">
+              <div>
+                <h2>Portfolio podle rizika</h2>
+                <p>Byty s koncici smlouvou, dluhem nebo nizkou marzi jsou nahore.</p>
+              </div>
+              <select id="riskFilter">
+                <option value="all">Vse</option>
+                <option value="high">Vysoke riziko</option>
+                <option value="medium">Stredni riziko</option>
+                <option value="low">Nizke riziko</option>
+              </select>
+            </div>
+            <div class="unit-list" id="priorityUnits"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Cashflow</h2>
+                <p>Rozdil mezi najmem vlastnikovi a koncovemu najemnikovi.</p>
+              </div>
+            </div>
+            <div class="cashflow-visual" aria-label="Graf cashflow">
+              <div>
+                <span>Vlastnikum</span>
+                <i id="ownerBar"></i>
+              </div>
+              <div>
+                <span>Najemnici</span>
+                <i id="tenantBar"></i>
+              </div>
+              <div>
+                <span>Marze</span>
+                <i id="marginBar"></i>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Nejblizsi terminy</h2>
+                <p>Kontroly, smlouvy a platby.</p>
+              </div>
+            </div>
+            <div class="timeline" id="timeline"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="unitsView">
+        <div class="section-toolbar">
+          <h2>Evidence bytu</h2>
+          <div class="toolbar-groups">
+            <label class="role-picker">Zobrazit dokumenty jako
+              <select id="roleView">
+                <option value="admin">Spravce</option>
+                <option value="owner">Vlastnik</option>
+                <option value="tenant">Najemnik</option>
+              </select>
+            </label>
+            <div class="segmented" role="group" aria-label="Filtr bytu">
+              <button class="segment active" data-status="all" type="button">Vse</button>
+              <button class="segment" data-status="Obsazeno" type="button">Obsazeno</button>
+              <button class="segment" data-status="Volne" type="button">Volne</button>
+              <button class="segment" data-status="Servis" type="button">Servis</button>
+            </div>
+          </div>
+        </div>
+        <div class="unit-cards" id="unitCards"></div>
+      </section>
+
+      <section class="view" id="contractsView">
+        <div class="section-toolbar">
+          <h2>Smlouvy a zavazky</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Byt</th>
+                <th>Vlastnik</th>
+                <th>Koncovy najemnik</th>
+                <th>Vlastnikovi do</th>
+                <th>Najemnikovi do</th>
+                <th>Upozorneni</th>
+              </tr>
+            </thead>
+            <tbody id="contractsTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="view" id="paymentsView">
+        <div class="section-toolbar">
+          <div>
+            <h2>Platby</h2>
+            <p>Import vypisu, parovani prijatych plateb a prubezne vyuctovani sluzeb.</p>
+          </div>
+          <div class="toolbar-groups">
+            <button class="ghost-btn small" id="clearBankImportBtn" type="button">Vymazat import</button>
+            <button class="primary-btn small" id="markMonthPaidBtn" type="button">Oznacit mesic jako zaplaceny</button>
+          </div>
+        </div>
+        <div class="payment-tools">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Import vypisu z uctu</h2>
+                <p>CSV nebo text: datum, castka, popis. Platby se zkusi sparovat podle jmena najemnika, adresy nebo castky.</p>
+              </div>
+            </div>
+            <div class="import-grid">
+              <label>Soubor z banky<input id="bankStatementFile" type="file" accept=".csv,.txt" /></label>
+              <label>Rychle vlozeni vypisu<textarea id="bankStatementText" placeholder="2026-06-05;32700;Petr Svoboda najem Lucemburska&#10;2026-06-06;21800;Eva Kralova najem"></textarea></label>
+            </div>
+            <div class="modal-actions">
+              <span class="meta" id="bankImportResult">Zatim neni nahrany zadny vypis.</span>
+              <button class="primary-btn" id="importBankBtn" type="button">Nahrat platby</button>
+            </div>
+            <div class="bank-match-list" id="bankMatchList"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Prubezne vyuctovani sluzeb</h2>
+                <p>Zaplacene zalohy proti aktualnim nakladum od zacatku roku.</p>
+              </div>
+            </div>
+            <div class="settlement-board" id="settlementBoard"></div>
+          </section>
+        </div>
+        <div class="payment-board" id="paymentBoard"></div>
+      </section>
+
+      <section class="view" id="tasksView">
+        <div class="section-toolbar">
+          <h2>Ukoly</h2>
+          <form class="task-form" id="taskForm">
+            <input id="taskInput" placeholder="Novy ukol..." required />
+            <button class="primary-btn small" type="submit">Pridat</button>
+          </form>
+        </div>
+        <div class="task-list" id="taskList"></div>
+      </section>
+
+      <section class="view" id="pilotView">
+        <div class="section-toolbar">
+          <div>
+            <h2>Pilotni provoz</h2>
+            <p>Kontrola bytu 4460/15, připomínky asistence a rozhodnutí, co upravit před ostrým MVP.</p>
+          </div>
+          <button class="ghost-btn small" id="exportPilotBtn" type="button">Export pripominek</button>
+        </div>
+        <div class="pilot-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Checklist bytu 4460/15</h2>
+                <p>Projit pri prvnim testu se spravcem nebo asistenci.</p>
+              </div>
+            </div>
+            <div class="pilot-checklist" id="pilotChecklist"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Nova pripominka</h2>
+                <p>Zapisuj konkretni veci, ktere jsou nejasne, chybne nebo chybi.</p>
+              </div>
+            </div>
+            <form class="feedback-form" id="feedbackForm">
+              <div class="form-grid compact">
+                <label>Obrazovka
+                  <select name="screen">
+                    <option>Byt 4460/15</option>
+                    <option>Sluzby</option>
+                    <option>Dokumenty</option>
+                    <option>Platby</option>
+                    <option>Vyuctovani</option>
+                    <option>Role a pristupy</option>
+                    <option>Jine</option>
+                  </select>
+                </label>
+                <label>Priorita
+                  <select name="priority">
+                    <option value="high">Vysoka</option>
+                    <option value="medium">Stredni</option>
+                    <option value="low">Nizka</option>
+                  </select>
+                </label>
+              </div>
+              <label>Pripominka<textarea name="text" placeholder="Co presne se ma upravit nebo overit..." required></textarea></label>
+              <button class="primary-btn" type="submit">Ulozit pripominku</button>
+            </form>
+          </section>
+        </div>
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Seznam pripominek</h2>
+              <p>Stav se da prepnout po vyreseni nebo po odlozeni na pozdeji.</p>
+            </div>
+          </div>
+          <div class="feedback-list" id="feedbackList"></div>
+        </section>
+      </section>
+    </main>
+
+    <dialog class="modal" id="unitModal">
+      <form method="dialog" class="modal-card" id="unitForm">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Novy zaznam</p>
+            <h2>Pridat byt do portfolia</h2>
+          </div>
+          <button class="icon-btn" value="cancel" type="button" id="closeUnitModalBtn" title="Zavrit">×</button>
+        </div>
+        <div class="form-grid">
+          <label>Adresa<input name="address" required placeholder="Praha 3, Lucemburska 12" /></label>
+          <label>Dispozice<input name="layout" required placeholder="2+kk" /></label>
+          <label>Vlastnik<input name="owner" required placeholder="Jana Novakova" /></label>
+          <label>Koncovy najemnik<input name="tenant" placeholder="Petr Svoboda" /></label>
+          <label>Najem vlastnikovi<input name="ownerRent" type="number" min="0" step="500" required /></label>
+          <label>Najem od najemnika<input name="tenantRent" type="number" min="0" step="500" required /></label>
+          <label>Kauce<input name="deposit" type="number" min="0" step="500" value="0" /></label>
+          <label>Elektrina - Semreal<input name="service_electricity_semreal" type="number" min="0" step="100" value="0" /></label>
+          <label>Elektrina - najemnik<input name="service_electricity_tenant" type="number" min="0" step="100" value="0" /></label>
+          <label>Voda - Semreal<input name="service_water_semreal" type="number" min="0" step="100" value="0" /></label>
+          <label>Voda - najemnik<input name="service_water_tenant" type="number" min="0" step="100" value="0" /></label>
+          <label>Teplo - Semreal<input name="service_heat_semreal" type="number" min="0" step="100" value="0" /></label>
+          <label>Teplo - najemnik<input name="service_heat_tenant" type="number" min="0" step="100" value="0" /></label>
+          <label>Uklid - Semreal<input name="service_cleaning_semreal" type="number" min="0" step="100" value="0" /></label>
+          <label>Uklid - najemnik<input name="service_cleaning_tenant" type="number" min="0" step="100" value="0" /></label>
+          <label>Sprava domu - Semreal<input name="service_management_semreal" type="number" min="0" step="100" value="0" /></label>
+          <label>Sprava domu - najemnik<input name="service_management_tenant" type="number" min="0" step="100" value="0" /></label>
+          <label>Jina sluzba<input name="service_other_name" placeholder="Internet, vytah..." /></label>
+          <label>Jina sluzba - Semreal<input name="service_other_semreal" type="number" min="0" step="100" value="0" /></label>
+          <label>Jina sluzba - najemnik<input name="service_other_tenant" type="number" min="0" step="100" value="0" /></label>
+          <label>Jina sluzba - konecne vyuctovani<input name="service_other_final" type="number" min="0" step="100" value="0" /></label>
+          <label>Smlouva s vlastnikem do<input name="ownerContractEnd" type="date" required /></label>
+          <label>Smlouva s najemnikem do<input name="tenantContractEnd" type="date" /></label>
+          <label>Stav
+            <select name="status">
+              <option>Obsazeno</option>
+              <option>Volne</option>
+              <option>Servis</option>
+            </select>
+          </label>
+          <label>Spravce<input name="manager" placeholder="Tomas" /></label>
+        </div>
+        <label>Poznamka<textarea name="note" placeholder="Predani, vybaveni, rizika, dohody..."></textarea></label>
+        <div class="modal-actions">
+          <button class="ghost-btn" type="button" id="resetDemoBtn">Obnovit demo data</button>
+          <button class="primary-btn" type="submit">Ulozit byt</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="editUnitModal">
+      <form method="dialog" class="modal-card" id="editUnitForm">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Karta bytu</p>
+            <h2 id="editUnitModalTitle">Upravit byt</h2>
+          </div>
+          <button class="icon-btn" value="cancel" type="button" id="closeEditUnitModalBtn" title="Zavrit">×</button>
+        </div>
+        <input type="hidden" name="unitId" />
+        <div class="form-grid">
+          <label>Adresa<input name="address" required /></label>
+          <label>Dispozice<input name="layout" required /></label>
+          <label>Vlastnik<input name="owner" required /></label>
+          <label>Koncovy najemnik<input name="tenant" /></label>
+          <label>Najem vlastnikovi<input name="ownerRent" type="number" min="0" step="100" required /></label>
+          <label>Najem od najemnika<input name="tenantRent" type="number" min="0" step="100" required /></label>
+          <label>Kauce<input name="deposit" type="number" min="0" step="100" /></label>
+          <label>Smlouva s vlastnikem do<input name="ownerContractEnd" type="date" /></label>
+          <label>Smlouva s najemnikem do<input name="tenantContractEnd" type="date" /></label>
+          <label>Obdobi vyuctovani<input name="settlementPeriod" placeholder="01.10.2025 - 31.12.2025" /></label>
+          <label>Pocet mesicu vyuctovani<input name="settlementMonths" type="number" min="1" max="12" step="1" /></label>
+          <label>Stav
+            <select name="status">
+              <option>Obsazeno</option>
+              <option>Volne</option>
+              <option>Servis</option>
+            </select>
+          </label>
+          <label>Spravce<input name="manager" /></label>
+        </div>
+        <label>Poznamka<textarea name="note"></textarea></label>
+        <div class="modal-actions">
+          <span class="meta">Sluzby se upravuji samostatne pres tlacitko Upravit sluzby.</span>
+          <button class="primary-btn" type="submit">Ulozit zmeny</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="documentModal">
+      <form method="dialog" class="modal-card" id="documentForm">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Dokumenty a fotky</p>
+            <h2 id="documentModalTitle">Pridat soubor</h2>
+          </div>
+          <button class="icon-btn" value="cancel" type="button" id="closeDocumentModalBtn" title="Zavrit">×</button>
+        </div>
+        <input type="hidden" name="unitId" />
+        <div class="form-grid">
+          <label>Slozka
+            <select name="access">
+              <option value="admin">Jen spravce</option>
+              <option value="owner">Vlastnik + spravce</option>
+              <option value="tenant">Najemnik + spravce</option>
+            </select>
+          </label>
+          <label>Typ
+            <select name="category">
+              <option>Predani</option>
+              <option>Smlouva</option>
+              <option>Fotky</option>
+              <option>Revize</option>
+              <option>Vyuctovani</option>
+            </select>
+          </label>
+          <label>Nazev<input name="title" placeholder="Predavaci protokol, fotky kuchyne..." required /></label>
+          <label>Soubor<input name="file" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" /></label>
+        </div>
+        <label>Poznamka<textarea name="note" placeholder="Co je v souboru, kdo ho ma videt, navazujici ukol..."></textarea></label>
+        <div class="modal-actions">
+          <span class="meta">Spravce vidi vse. Vlastnik a najemnik vidi jen svou slozku.</span>
+          <button class="primary-btn" type="submit">Ulozit dokument</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="serviceModal">
+      <form method="dialog" class="modal-card" id="serviceForm">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Sluzby bytu</p>
+            <h2 id="serviceModalTitle">Upravit sluzby</h2>
+          </div>
+          <button class="icon-btn" value="cancel" type="button" id="closeServiceModalBtn" title="Zavrit">×</button>
+        </div>
+        <input type="hidden" name="unitId" />
+        <div class="service-editor-head">
+          <span>Sluzba</span>
+          <span>Semreal</span>
+          <span>Najemnik</span>
+          <span>Konecne vyuctovani</span>
+          <span></span>
+        </div>
+        <div class="service-editor" id="serviceEditor"></div>
+        <div class="modal-actions">
+          <button class="ghost-btn" type="button" id="addServiceRowBtn">Pridat sluzbu</button>
+          <button class="primary-btn" type="submit">Ulozit sluzby</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>

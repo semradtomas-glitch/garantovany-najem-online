@@ -1,0 +1,12 @@
+{
+  "name": "garantovany-najem-online",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Online pilotni verze aplikace pro spravu bytu v garantovanem najmu.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
